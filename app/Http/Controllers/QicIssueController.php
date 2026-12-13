@@ -11,9 +11,11 @@ use App\Services\QicEvidenceStore;
 use App\Services\QicIssueSlaService;
 use App\Services\QicSlaSnapshotService;
 use Illuminate\Filesystem\FilesystemAdapter;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -38,7 +40,7 @@ class QicIssueController extends Controller
         return QicIssue::visibleTo($request->user())->where('code', $code)->firstOrFail();
     }
 
-    public function page(Request $request): View
+    public function page(Request $request): View|RedirectResponse
     {
         $role = $this->workspaceRole($request);
         $page = $request->route('qicPage');
@@ -71,6 +73,83 @@ class QicIssueController extends Controller
             $all = $all->whereIn('status', ['closed', 'rejected']);
         }
         $activity = QicAudit::whereIn('issue_id', $overview->pluck('id'))->with(['actor', 'issue'])->latest('id')->get();
+        $notificationActivity = $activity->filter(fn ($event) =>
+            (int) $event->actor_id !== (int) $request->user()->id
+            && ($event->from_status !== $event->to_status || $event->action === 'duplicate_reported'
+                || ($role === 'quality' && $event->action === 'investigate'))
+        );
+        $notificationKey = 'qic.last_seen.'.auth()->id().'.'.$role;
+        $lastSeen = (int) $request->session()->get($notificationKey, 0);
+        $shortcutKey = 'qic.shortcut_seen.'.$request->user()->id.'.'.$role;
+        $shortcutSeen = $request->session()->get($shortcutKey, []);
+        $unreadActivity = $notificationActivity->filter(fn ($event) =>
+            $event->id > max($lastSeen, $shortcutSeen[$event->issue_id] ?? 0)
+        );
+        $unreadCount = $unreadActivity->count();
+        $shortcutUpdates = $role === 'quality'
+            ? $unreadActivity->groupBy(fn ($event) => match ($event->issue?->status) {
+                'verified' => 'assignments',
+                'waiting_review' => 'reviews',
+                'closed' => 'reports',
+                default => 'latest',
+            })
+            : collect();
+        $listGroup = match ($page) {
+            'issues.index' => 'latest',
+            'assignments' => 'assignments',
+            'reviews.index' => 'reviews',
+            'reports' => 'reports',
+            default => null,
+        };
+        $listUpdates = $listGroup === null
+            ? collect()
+            : $shortcutUpdates->get($listGroup, collect())->groupBy('issue_id');
+        $readCode = $request->query('qic_read');
+        $updates = is_string($readCode)
+            ? $listUpdates->first(fn ($events) => $events->first()->issue?->code === $readCode)
+            : null;
+        if ($updates) {
+            $latest = $updates->first();
+            $shortcutSeen[$latest->issue_id] = (int) $latest->id;
+            $request->session()->put($shortcutKey, $shortcutSeen);
+
+            [$route, $section] = match ($listGroup) {
+                'assignments' => ['quality.issues.show', 'qic-updated-progress'],
+                'reviews' => ['quality.reviews.show', 'qic-updated-response'],
+                'reports' => ['quality.reports.show', 'qic-updated-report'],
+                default => match ($latest->action) {
+                    'submit', 'Complaint disimpan' => [
+                        $latest->issue->status === 'waiting_verification' ? 'quality.issues.verify' : 'quality.issues.show',
+                        'qic-updated-complaint',
+                    ],
+                    'investigate' => ['quality.issues.show', 'qic-updated-investigation'],
+                    'submit_3c', 'approve', 'revise', 'reject_3c' => ['quality.issues.show', 'qic-updated-response'],
+                    'corrective' => [
+                        $latest->issue->status === 'waiting_final' ? 'quality.final-verification' : 'quality.issues.show',
+                        'qic-updated-corrective',
+                    ],
+                    default => ['quality.issues.show', 'qic-updated-progress'],
+                },
+            };
+
+            return redirect()->to(route($route, [
+                'issue' => $latest->issue->code,
+                'qic_from' => $listGroup,
+            ]).'#'.$section);
+        }
+
+        if ($page === 'notifications') {
+            if ($role !== 'quality') {
+                $request->session()->put($notificationKey, max($lastSeen, (int) $notificationActivity->max('id')));
+                $unreadCount = 0;
+            }
+            $activity = $notificationActivity;
+        }
+
+        if ($listUpdates->isNotEmpty()) {
+            $all = $all->sortByDesc(fn ($row) => $listUpdates->get($row->id)?->first()->id ?? 0);
+        }
+
         $form = $page === 'issues.create' || $page === 'issues.edit';
         if ($form) {
             abort_unless($role === 'main-assy', 403);
@@ -81,11 +160,13 @@ class QicIssueController extends Controller
 
         $slaSummaries = [];
 
-        if ($role === 'quality' && $page === 'sla-monitoring') {
+        if ($role === 'quality' && in_array($page, ['dashboard', 'sla-monitoring'], true)) {
             $slaService = app(QicIssueSlaService::class);
             $evaluatedAt = now();
 
-            foreach ($all as $record) {
+            $slaRecords = $page === 'dashboard' ? $overview : $all;
+
+            foreach ($slaRecords as $record) {
                 $slaSummaries[$record->id] = $slaService->summarize(
                     $record,
                     $evaluatedAt
@@ -94,6 +175,9 @@ class QicIssueController extends Controller
         }
 
         return view('qic-server.workspace', [
+            'unreadCount' => $unreadCount,
+            'shortcutUpdates' => $shortcutUpdates,
+            'listUpdates' => $listUpdates,
             'slaSummaries' => $slaSummaries,
 
             'qicRole' => $role, 'qicPage' => $page, 'qicScreen' => $definition['screen'],
@@ -125,6 +209,59 @@ class QicIssueController extends Controller
         }
     }
 
+    private function duplicateCandidate(Request $request, array $data): ?QicIssue
+    {
+        if (($data['batch'] ?? '') === '') {
+            return null;
+        }
+
+        $minute = Carbon::parse($data['occurred_at'])->startOfMinute();
+
+        return QicIssue::visibleTo($request->user())
+            ->where('reporter_id', $request->user()->id)
+            ->where('status', '!=', 'draft')
+            ->where('material', $data['material'])
+            ->where('batch', $data['batch'])
+            ->where('defect', $data['defect'])
+            ->where('occurred_at', '>=', $minute)
+            ->where('occurred_at', '<', $minute->copy()->addMinute())
+            ->orderBy('id')
+            ->first();
+    }
+
+    public function checkDuplicate(Request $request): JsonResponse
+    {
+        abort_unless($this->workspaceRole($request) === 'main-assy', 403);
+        $data = $request->validate([
+            'material' => ['required', 'string', 'max:200'],
+            'batch' => ['nullable', 'string', 'max:100'],
+            'defect' => ['required', 'string', 'max:200'],
+            'occurred_at' => ['required', 'date', 'before_or_equal:now'],
+            'notify_code' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        return DB::transaction(function () use ($request, $data): JsonResponse {
+            User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            $issue = $this->duplicateCandidate($request, $data);
+
+            if (isset($data['notify_code'])) {
+                if ($issue?->code !== $data['notify_code']) {
+                    throw ValidationException::withMessages([
+                        'notify_code' => 'Kandidat berubah. Periksa ulang kejadian.',
+                    ]);
+                }
+
+                $issue->audits()->firstOrCreate(
+                    ['actor_id' => $request->user()->id, 'action' => 'duplicate_reported'],
+                    ['from_status' => $issue->status, 'to_status' => $issue->status,
+                        'note' => 'Main Assy melaporkan kejadian yang sama melalui issue asal.']
+                );
+            }
+
+            return response()->json(['code' => $issue?->code]);
+        });
+    }
+
     public function saveComplaint(Request $request, QicEvidenceStore $files): RedirectResponse
     {
         $role = $this->workspaceRole($request);
@@ -141,6 +278,15 @@ class QicIssueController extends Controller
         ]);
         try {
             $issue = DB::transaction(function () use ($request, $data, $files) {
+                if (empty($data['code']) && ($data['batch'] ?? '') !== '') {
+                    User::query()->lockForUpdate()->findOrFail($request->user()->id);
+                    if ($this->duplicateCandidate($request, $data)) {
+                        throw ValidationException::withMessages([
+                            'batch' => 'Ada kandidat kejadian yang sama. Gunakan Cek Kejadian Serupa sebelum melanjutkan.',
+                        ]);
+                    }
+                }
+
                 $issue = ! empty($data['code'])
                     ? QicIssue::visibleTo($request->user())->where('code', $data['code'])->lockForUpdate()->firstOrFail()
                     : new QicIssue(['reporter_id' => $request->user()->id]);
@@ -354,8 +500,7 @@ class QicIssueController extends Controller
             // Detail teknis tidak ditampilkan ke pengguna website.
             return $target->with(
                 'qic_ai_error',
-                'Analisis AI belum berhasil. Layanan mungkin sibuk atau koneksi '
-                .'terganggu. Silakan coba lagi.'
+                'Analisis lokal belum berhasil. Silakan coba lagi.'
             );
         }
 
@@ -363,7 +508,7 @@ class QicIssueController extends Controller
         DB::transaction(function () use ($issue, $result, $request) {
             $issue->ai_analysis = $result;
             $issue->ai_analyzed_at = now();
-            $issue->ai_model = config('services.gemini.model');
+            $issue->ai_model = 'qic-local-rules-v1';
             $issue->save();
 
             $this->audit(

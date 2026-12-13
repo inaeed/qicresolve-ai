@@ -42,6 +42,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         };
     })->name('dashboard');
 
+    Route::get('/quality/reports/{issue}', [\App\Http\Controllers\QicClosureReportController::class, 'show'])
+        ->middleware('role:quality')->where('issue', 'QI-[0-9]+')->name('quality.reports.show');
+
     // Mendaftarkan halaman workspace dengan pembatasan role.
     foreach (config('qic_ui') as $role => $definition) {
         foreach ($definition['pages'] as $key => $page) {
@@ -62,6 +65,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         }
     }
 
+    Route::post('/qic/complaints/check-duplicate', [QicIssueController::class, 'checkDuplicate'])->name('qic.complaints.check-duplicate');
     Route::post('/qic/complaints', [QicIssueController::class, 'saveComplaint'])->name('qic.complaints.store');
     Route::post('/qic/issues/{code}/actions', [QicIssueController::class, 'action'])->where('code', 'QI-[0-9]+')->name('qic.issues.action');
     Route::post(
