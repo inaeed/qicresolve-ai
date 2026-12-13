@@ -14,6 +14,10 @@ class QicVisaSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment('local', 'testing')) {
+            throw new \RuntimeException('Seeder simulasi hanya tersedia di lingkungan local atau testing.');
+        }
+
         $base = database_path('seed-data/qicresolve');
         $manifestPath = $base.'/manifest.json';
         $manifest = file_get_contents($manifestPath);

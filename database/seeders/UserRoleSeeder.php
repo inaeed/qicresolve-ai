@@ -10,6 +10,10 @@ class UserRoleSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment('local', 'testing')) {
+            throw new \RuntimeException('Seeder simulasi hanya tersedia di lingkungan local atau testing.');
+        }
+
         // Project Owner
         User::updateOrCreate(
             ['email' => 'della@qicresolve.test'],

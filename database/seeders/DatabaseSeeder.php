@@ -15,6 +15,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (! app()->environment('local', 'testing')) {
+            throw new \RuntimeException('Seeder simulasi hanya tersedia di lingkungan local atau testing.');
+        }
+
         // User::factory(10)->create();
 
         User::factory()->create([
