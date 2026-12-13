@@ -120,14 +120,6 @@ async function loadPhoto(reference) {
 
 function init(){
     if (document.getElementById('qic-server-root')) {
-        const menu=document.querySelector('[data-menu]');
-        if(menu && !menu.dataset.serverReady){
-            menu.dataset.serverReady='true';
-            menu.addEventListener('click',()=>{
-                const open=document.getElementById('qic-sidebar').classList.toggle('is-open');
-                menu.setAttribute('aria-expanded',String(open));
-            });
-        }
         return; // Halaman server tidak boleh memuat atau menimpa state demo browser.
     }
 
@@ -695,7 +687,6 @@ try {
             default:content.append(empty('Halaman belum dikenal.'));
         }
     }
-    document.querySelector('[data-menu]')?.addEventListener('click',e=>{const open=document.getElementById('qic-sidebar').classList.toggle('is-open');e.currentTarget.setAttribute('aria-expanded',String(open));});
     document.querySelector('[data-reset]')?.addEventListener('click',()=>openModal('Hapus Semua Issue',el('div',{},[text('Semua issue, foto terkait yang tercatat, respons 3C, dan riwayat issue pada akun demo di tab ini akan dihapus. Profil dan master pengguna tetap disimpan. Daftar akan kosong dan nomor issue dimulai lagi dari QI-001. Tindakan ini tidak dapat dibatalkan.'),el('div',{class:'qic-actions'},[button('Batal',closeModal,'qic-secondary'),button('Hapus Semua Issue',()=>{store.reset();closeModal();render();toast('Semua issue dihapus. Daftar siap diisi dengan dataset VisA.');})])])));
     window.addEventListener('pagehide',()=>{cleanup.forEach(f=>f());cleanup=[];});
     render();
