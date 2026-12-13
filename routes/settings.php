@@ -14,6 +14,10 @@ Route::middleware(['auth'])->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('settings/appearance', Appearance::class)->name('appearance.edit');
 
+    Route::view('settings/two-factor', 'livewire.settings.two-factor')
+        ->middleware('password.confirm')
+        ->name('qic.two-factor.settings');
+
     Route::livewire('settings/security', Security::class)
         ->middleware([
             'password.confirm',

@@ -55,6 +55,9 @@ color:#8bdcde!important;background-image:var(--qic-gradient-light)!important;bac
 </head>
 
 <body class="min-h-screen bg-slate-100 text-slate-800">
+    @if (request()->routeIs('profile.edit', 'security.edit', 'appearance.edit'))
+        @include('partials.qic-settings-shell')
+    @else
     <div class="flex min-h-screen">
         <aside class="w-64 bg-slate-900 px-5 py-6 text-white">
             <h1 class="text-xl font-bold">QICResolve-AI</h1>
@@ -87,6 +90,8 @@ color:#8bdcde!important;background-image:var(--qic-gradient-light)!important;bac
             </section>
         </main>
     </div>
+
+    @endif
 
     @livewireScripts
 </body>

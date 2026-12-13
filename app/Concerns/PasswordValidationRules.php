@@ -14,7 +14,18 @@ trait PasswordValidationRules
      */
     protected function passwordRules(): array
     {
-        return ['required', 'string', Password::default(), 'confirmed'];
+        return [
+            'required', 'string', 'max:128', Password::default(), 'confirmed',
+            function (string $attribute, mixed $value, \Closure $fail): void {
+                if (is_string($value) && str_contains($value, "\0")) {
+                    $fail('Password mengandung karakter yang tidak dapat digunakan.');
+                }
+
+                if (config('hashing.driver') === 'bcrypt' && is_string($value) && strlen($value) > 72) {
+                    $fail('Untuk penyimpanan bcrypt, password maksimal 72 byte.');
+                }
+            },
+        ];
     }
 
     /**

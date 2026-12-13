@@ -1,22 +1,20 @@
 <section class="w-full">
-    @include('partials.settings-heading')
+    <flux:heading level="2" class="sr-only">{{ __('Pengaturan profil') }}</flux:heading>
 
-    <flux:heading level="2" class="sr-only">{{ __('Profile settings') }}</flux:heading>
-
-    <x-settings.layout :heading="__('Profile')" :subheading="__('Update your name and email address')">
+    <x-settings.layout :heading="__('Profil')" :subheading="__('Perbarui nama dan email akun QICResolve.')">
         <form wire:submit="updateProfileInformation" class="my-6 w-full space-y-6">
-            <flux:input wire:model="name" :label="__('Name')" type="text" required autofocus autocomplete="name" />
+            <flux:input wire:model="name" :label="__('Nama lengkap')" type="text" required autocomplete="name" />
 
             <div>
-                <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" />
+                <flux:input wire:model="email" :label="__('Email')" type="email" required autocomplete="email" :readonly="app()->isProduction()" />
 
                 @if ($this->hasUnverifiedEmail)
                     <div>
                         <flux:text class="mt-4">
-                            {{ __('Your email address is unverified.') }}
+                            {{ __('Email belum diverifikasi.') }}
 
                             <flux:link class="text-sm cursor-pointer" wire:click.prevent="resendVerificationNotification">
-                                {{ __('Click here to re-send the verification email.') }}
+                                {{ __('Kirim ulang email verifikasi.') }}
                             </flux:link>
                         </flux:text>
 
@@ -25,12 +23,15 @@
             </div>
 
             <div class="flex items-center gap-4">
-                <flux:button variant="primary" type="submit">{{ __('Save') }}</flux:button>
+                <flux:button variant="primary" type="submit">{{ __('Simpan perubahan') }}</flux:button>
             </div>
         </form>
 
         @if ($this->showDeleteUser)
-            <livewire:settings.delete-user-form />
+            <details class="qic-settings-danger">
+                <summary>Hapus akun</summary>
+                <livewire:settings.delete-user-form />
+            </details>
         @endif
     </x-settings.layout>
 </section>

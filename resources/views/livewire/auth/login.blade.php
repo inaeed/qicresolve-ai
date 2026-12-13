@@ -59,6 +59,13 @@ color:#8bdcde!important;background-image:var(--qic-gradient-light)!important;bac
 @media(forced-colors:active){[class]{-webkit-text-fill-color:currentColor!important;background-image:none!important}}
 
 </style>
+<style>
+.qic-orbit-login :is(.ql-subtitle, .ql-description, .ql-field label, .ql-input input, .ql-submit) {
+    font-size: 16px;
+}
+.qic-orbit-login :is(.ql-home, .ql-check, .ql-link, .ql-role) { font-size: 15px; }
+.qic-orbit-login :is(.ql-note, .ql-footer) { font-size: 13px; }
+</style>
 </head>
 <body class="qic-orbit-login">
 <div class="ql-page">
@@ -90,16 +97,16 @@ color:#8bdcde!important;background-image:var(--qic-gradient-light)!important;bac
 <div class="ql-role"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 8 4-8 4-8-4 8-4ZM4 6v8l8 4 8-4V6M12 10v8M2 13v6l6 3 4-2m10-7v6l-6 3-4-2"/></svg>Main Assy</div>
 <div class="ql-role"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="18" width="20" height="4" rx="2"/><path d="M6 18v-6l5-6 4 3-4 7m4-7 5 4-3 3"/><circle cx="11" cy="5" r="2"/></svg>Auto Line</div>
 <div class="ql-role"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M13 22H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9M7 7h10M7 12h7M7 17h4m3 3 3 3 6-7"/></svg>Quality</div>
-</div><p class="ql-note">Prototipe akademik · Data simulasi</p>
+</div><p class="ql-note">Proyek Inovasi Agile · Data simulasi</p>
 </aside>
 <section class="ql-card" aria-labelledby="ql-title">
 <div class="ql-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="10" width="14" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 15v3"/></svg></div>
 <h1 id="ql-title">Masuk ke akun</h1><p class="ql-subtitle">Lanjutkan pekerjaan dan pantau quality issue.</p>
 @if(session('status'))<p class="ql-success" role="status">{{ session('status') }}</p>@endif
 <form class="ql-form" method="POST" action="{{ route('login.store') }}">@csrf
-<div class="ql-field"><label for="ql-email">Email</label><div class="ql-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg><input id="ql-email" name="email" type="email" value="{{ old('email') }}" placeholder="nama@email.com" required autofocus autocomplete="username" @error('email') aria-invalid="true" aria-describedby="email-error" @enderror></div>@error('email')<p id="email-error" class="ql-error" role="alert">{{ $message }}</p>@enderror</div>
+<div class="ql-field"><label for="ql-email">Username atau email</label><div class="ql-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg><input id="ql-email" name="email" type="text" maxlength="254" value="{{ old('email') }}" placeholder="Username atau nama@email.com" required autofocus autocomplete="username" @error('email') aria-invalid="true" aria-describedby="email-error" @enderror></div>@error('email')<p id="email-error" class="ql-error" role="alert">{{ $message }}</p>@enderror</div>
 <div class="ql-field"><label for="ql-password">Password</label><div class="ql-input"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="12" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4M12 15v3"/></svg><input id="ql-password" name="password" type="password" placeholder="Masukkan password" required autocomplete="current-password" @error('password') aria-invalid="true" aria-describedby="password-error" @enderror><button class="ql-toggle" id="ql-toggle" type="button" aria-label="Tampilkan password" aria-controls="ql-password" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>@error('password')<p id="password-error" class="ql-error" role="alert">{{ $message }}</p>@enderror</div>
-<div class="ql-options"><label class="ql-check"><input type="checkbox" name="remember" value="1" @checked(old('remember'))> Ingat saya</label>@if(Route::has('password.request'))<a class="ql-link" href="{{ route('password.request') }}">Lupa password?</a>@endif</div>
+<div class="ql-options">@unless(app()->isProduction())<label class="ql-check"><input type="checkbox" name="remember" value="1" @checked(old('remember'))> Ingat saya</label>@endunless@if(Route::has('password.request'))<a class="ql-link" href="{{ route('password.request') }}">Lupa password?</a>@endif</div>
 <button class="ql-submit" type="submit">Masuk <span aria-hidden="true">→</span></button>
 </form>
 @if(Route::has('register'))<div class="ql-register"><span>Belum punya akun?</span> <a class="ql-link" href="{{ route('register') }}">Buat akun</a></div>@endif

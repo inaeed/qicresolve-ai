@@ -40,6 +40,12 @@ class Profile extends Component
         $user->fill($validated);
 
         if ($user->isDirty('email')) {
+            if (app()->isProduction()) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'email' => 'Hubungi administrator untuk mengganti email akun perusahaan.',
+                ]);
+            }
+
             $user->email_verified_at = null;
         }
 
@@ -79,6 +85,6 @@ class Profile extends Component
     {
         $user = Auth::user();
 
-        return ! $user instanceof MustVerifyEmail || $user->hasVerifiedEmail();
+        return ! app()->isProduction() && $user->hasVerifiedEmail();
     }
 }

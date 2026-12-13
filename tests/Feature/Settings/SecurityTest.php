@@ -50,13 +50,13 @@ test('password can be updated', function () {
 
     $response = Livewire::test(Security::class)
         ->set('current_password', 'password')
-        ->set('password', 'new-password')
-        ->set('password_confirmation', 'new-password')
+        ->set('password', 'Private-test!42-words')
+        ->set('password_confirmation', 'Private-test!42-words')
         ->call('updatePassword');
 
     $response->assertHasNoErrors();
 
-    expect(Hash::check('new-password', $user->refresh()->password))->toBeTrue();
+    expect(Hash::check('Private-test!42-words', $user->refresh()->password))->toBeTrue();
 });
 
 test('correct password must be provided to update password', function () {
@@ -68,8 +68,8 @@ test('correct password must be provided to update password', function () {
 
     $response = Livewire::test(Security::class)
         ->set('current_password', 'wrong-password')
-        ->set('password', 'new-password')
-        ->set('password_confirmation', 'new-password')
+        ->set('password', 'Private-test!42-words')
+        ->set('password_confirmation', 'Private-test!42-words')
         ->call('updatePassword');
 
     $response->assertHasErrors(['current_password']);

@@ -70,3 +70,22 @@ test('users can logout', function () {
 
     $this->assertGuest();
 });
+
+
+test('assigned username can authenticate without changing the email field contract', function () {
+    $user = User::factory()->create(['username' => 'quality.ops', 'role' => 'quality']);
+
+    $this->post(route('login.store'), [
+        'email' => 'QUALITY.OPS',
+        'password' => 'password',
+    ])->assertRedirect(route('quality.dashboard'));
+
+    $this->assertAuthenticatedAs($user);
+});
+
+test('an authenticated account without verified email cannot open a workspace', function () {
+    $user = User::factory()->unverified()->create(['role' => 'main_assy']);
+
+    $this->actingAs($user)->get(route('main-assy.dashboard'))
+        ->assertRedirect(route('verification.notice'));
+});
