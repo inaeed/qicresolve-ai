@@ -11,6 +11,8 @@ class QicEvidence extends Model
 
     protected $guarded = ['id'];
 
+    protected $casts = ['detections' => 'array'];
+
     /**
      * @return BelongsTo<QicIssue, $this>
      */

@@ -43,11 +43,19 @@ class QicEvidenceStore
         }
         $this->written[] = $path;
 
+        $metadata = [];
+        if ($category === 'defect' && str_starts_with($mime, 'image/')) {
+            $result = app(QicDefectDetectionService::class)->detectPath($source);
+            if ($result['state'] === 'ready') {
+                $metadata['detections'] = $result['detections'];
+            }
+        }
+
         return $issue->evidence()->create([
             'uploaded_by' => $userId, 'response_id' => $responseId, 'category' => $category,
             'original_name' => basename($name), 'mime' => $mime, 'size' => filesize($source),
             'sha256' => hash_file('sha256', $source), 'path' => $path,
-        ]);
+        ] + $metadata);
     }
 
     public function rollbackFiles(): void
