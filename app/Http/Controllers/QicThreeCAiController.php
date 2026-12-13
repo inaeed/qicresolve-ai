@@ -6,6 +6,7 @@ use App\Models\QicIssue;
 use App\Services\QicThreeCAssistantService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class QicThreeCAiController extends Controller
@@ -36,7 +37,16 @@ class QicThreeCAiController extends Controller
 
         $previous = $issue->responses()->first();
 
+        $disk = Storage::disk('local');
+        $availableEvidence = $issue->evidence()
+            ->whereIn('category', ['defect', 'label'])
+            ->get()
+            ->filter(fn ($file) => $disk->exists($file->path) && $disk->size($file->path) > 0)
+            ->pluck('category');
+
         $facts = [
+            'bukti_awal_lengkap' => $availableEvidence->contains('defect')
+                && $availableEvidence->contains('label'),
             'material' => $issue->material,
             'nama_material' => $issue->material_name,
             'defect' => $issue->defect,
