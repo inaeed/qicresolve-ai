@@ -1,12 +1,22 @@
+<style>
+    .qic-insight-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 14px; align-items: start; }
+    .qic-insight-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .qic-app #workspace .qic-insight-question textarea { min-height: 76px; }
+    .qic-app .qic-insight-prompts { background: linear-gradient(140deg, #102d44, #086777); }
+    .qic-insight-prompts ul { display: grid; gap: 8px; list-style: none; padding: 0; margin: 0; }
+    .qic-insight-prompts .qic-button { justify-content: start; width: 100%; text-align: left; }
+    .qic-insight-status { margin: 10px 0 0; }
+    .qic-insight-status:empty { display: none; }
+    .qic-insight-answer { padding: 14px; background: #f0f8f8; border-inline-start: 3px solid #08758a; border-radius: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .qic-insight-references { display: flex; gap: 6px; flex-wrap: wrap; }
+    .qic-insight-reference-block:has(nav:empty) { display: none; }
+    @media (max-width: 760px) { .qic-insight-grid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 440px) { .qic-insight-dates { grid-template-columns: minmax(0, 1fr); } }
+</style>
+<div class="qic-insight-grid">
 <section class="qic-card">
-    <h2>Quality AI Insight</h2>
-
-    <p class="qic-small qic-muted">
-        Tanya tentang issue, tren defect, dan SLA simulasi.
-        Periode menyaring tanggal pembuatan issue.
-        Evaluasi SLA menggunakan aturan saat ini dan riwayat audit.
-    </p>
-
+    <h2>Analisis Issue dan SLA</h2>
+    <p class="qic-small qic-muted">Periode mengikuti tanggal pembuatan issue. Evaluasi SLA simulasi mengacu pada aturan dan riwayat audit.</p>
     <form
         id="qic-insight-form"
         action="{{ route('qic.quality.insight') }}"
@@ -14,6 +24,7 @@
     >
         @csrf
 
+        <div class="qic-insight-dates">
         <label class="qic-field">
             Dari tanggal
             <input
@@ -34,7 +45,8 @@
             >
         </label>
 
-        <label class="qic-field">
+        </div>
+        <label class="qic-field qic-insight-question">
             Pertanyaan
             <textarea
                 name="question"
@@ -49,13 +61,25 @@
         </button>
     </form>
 
-    <p id="qic-insight-status" role="status" aria-live="polite"></p>
+    <p id="qic-insight-status" class="qic-small qic-insight-status" role="status" aria-live="polite"></p>
 </section>
+<aside class="qic-card qic-insight-prompts qic-on-dark" aria-labelledby="qic-insight-prompt-title">
+    <h2 id="qic-insight-prompt-title">Pertanyaan Cepat</h2>
+    <ul>
+        <li><button type="button" class="qic-button qic-secondary" data-insight-prompt="Issue mana yang melanggar SLA dan masih perlu ditindaklanjuti?">Pelanggaran SLA</button></li>
+        <li><button type="button" class="qic-button qic-secondary" data-insight-prompt="Jenis defect apa yang paling sering dilaporkan pada periode ini?">Defect yang Sering Muncul</button></li>
+        <li><button type="button" class="qic-button qic-secondary" data-insight-prompt="Ringkas status penanganan issue dan tahapan yang perlu perhatian Quality.">Ringkasan Penanganan</button></li>
+    </ul>
+</aside>
+</div>
 
 <section class="qic-card" id="qic-insight-result" hidden>
     <h2>Jawaban Assistant</h2>
-    <p id="qic-insight-answer" style="white-space:pre-wrap"></p>
-    <nav id="qic-insight-references" aria-label="Issue referensi"></nav>
+    <p id="qic-insight-answer" class="qic-insight-answer"></p>
+    <div class="qic-insight-reference-block">
+        <h3>Issue Referensi</h3>
+        <nav class="qic-insight-references" id="qic-insight-references" aria-label="Issue referensi"></nav>
+    </div>
 </section>
 
 <script>
@@ -70,10 +94,19 @@
     const answer = document.getElementById('qic-insight-answer');
     const references = document.getElementById('qic-insight-references');
 
+    const question = form.elements.namedItem('question');
+    document.querySelectorAll('[data-insight-prompt]').forEach(prompt => {
+        prompt.addEventListener('click', () => {
+            question.value = prompt.dataset.insightPrompt;
+            question.focus();
+        });
+    });
+
     form.addEventListener('submit', async event => {
         event.preventDefault();
 
         button.disabled = true;
+        status.classList.remove('qic-error');
         result.hidden = true;
         references.replaceChildren();
         status.textContent = 'Sedang membaca data dan menyusun jawaban…';
@@ -106,8 +139,7 @@
                 const link = document.createElement('a');
                 link.textContent = reference.code;
                 link.href = reference.url;
-                link.className = 'qic-button';
-                link.style.margin = '4px';
+                link.className = 'qic-button qic-secondary qic-small-button';
                 references.append(link);
             }
 
@@ -117,6 +149,7 @@
                 + 'pada periode yang dipilih. '
                 + 'Rekomendasi perlu ditinjau Quality.';
         } catch (error) {
+            status.classList.add('qic-error');
             status.textContent = error instanceof SyntaxError
                 ? 'Respons server tidak valid. Muat ulang halaman.'
                 : error.message;
