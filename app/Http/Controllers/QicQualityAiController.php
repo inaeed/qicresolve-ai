@@ -53,6 +53,7 @@ class QicQualityAiController extends Controller
             'investigation' => $issue->investigation,
             'containment' => $issue->containment,
             'latest_three_c' => $response ? [
+                'id' => $response->id,
                 'version' => $response->version,
                 'concern' => $response->concern,
                 'cause' => $response->cause,
