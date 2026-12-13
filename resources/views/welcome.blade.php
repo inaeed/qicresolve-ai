@@ -106,7 +106,35 @@ body.lp{color:#081d3b;background:#f3f9fc}
 .lp-icon,.lp-number{color:#126477}
 .lp .lp-site-footer{background:linear-gradient(125deg,#0b2d3b,#061b25)}
 .lp .lp-feedback-email,.lp .lp-site-footer .lp-brand span{color:#8bdce0}
+</style>
+<style>
+@media (min-width: 1200px) {
+    .lp .lp-wrap {
+        width: min(2040px, calc(100% - clamp(56px, 6vw, 120px)));
+        max-width: none;
+    }
+}
+</style>
+<style>
+.lp :is(.lp-nav, .lp-step p, .lp-role-card p, .lp-feature p, .lp-section-head > p) {
+    font-size: 17px;
+    line-height: 1.6;
+}
+.lp :is(.lp-step h3, .lp-feature h3) { font-size: 19px; }
+.lp :is(.lp-panel-copy, .lp-metric p) { font-size: 16px; }
+.lp :is(.lp-metric small, .lp-panel-foot, .lp-footer) { font-size: 13px; }
+</style>
+<style>
+.lp .lp-lead { font-size: clamp(17px, 1.2vw, 22px); }
+.lp :is(.lp-actions, .lp-nav) .lp-btn { font-size: 17px; }
+.lp .lp-icon > svg { width: 36px; height: 36px; }
+.lp .lp-actions .lp-btn > svg { width: 28px; height: 28px; }
 
+@media (min-width: 1200px) {
+    .lp h1 { font-size: clamp(52px, 4.5vw, 76px); }
+    .lp :is(.lp-title, .lp-roles-heading) { font-size: 32px; }
+    .lp .lp-step h3 { font-size: 21px; }
+}
 </style>
 </head>
 <body class="lp">
