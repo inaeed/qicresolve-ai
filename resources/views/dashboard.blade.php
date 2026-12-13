@@ -255,6 +255,80 @@ color:#8bdcde!important;background-image:var(--qic-gradient-light)!important;bac
 @media(forced-colors:active){[class]{-webkit-text-fill-color:currentColor!important;background-image:none!important}}
 
 </style>
+<style>
+#master-workspaces .master-heading h1 { font-size: clamp(30px, 3.3vw, 42px); }
+#master-workspaces .master-card h2 { font-size: clamp(22px, 2.2vw, 28px); }
+#master-workspaces :is(.master-card p, .master-heading > p:not(.master-eyebrow)) {
+    font-size: 17px;
+    line-height: 1.55;
+}
+#master-workspaces :is(.master-enter, .master-link, .master-button) { font-size: 15px; }
+#master-workspaces :is(.master-card small, .master-note) { font-size: 13px; }
+</style>
+<style>
+@media (min-width: 900px) {
+    .master-shell:has(#master-workspaces:not([hidden])) {
+        display: flex;
+        flex-direction: column;
+        min-height: 100dvh;
+    }
+
+    .master-shell:has(#master-workspaces:not([hidden])) > .master-nav {
+        width: 100%;
+        max-width: 1450px;
+        margin: 0 auto;
+        padding-inline: clamp(28px, 4vw, 58px);
+    }
+
+    .master-stage:has(> #master-workspaces:not([hidden])) {
+        display: grid;
+        align-items: center;
+        flex: 1;
+        width: 100%;
+        max-width: 1450px;
+        margin: 0 auto;
+        padding: 28px clamp(28px, 4vw, 58px) 48px;
+    }
+
+    #master-workspaces .master-heading { margin: 0 0 28px; }
+
+    #master-workspaces .master-network {
+        grid-template-columns: minmax(0, 1fr) clamp(150px, 14vw, 210px) minmax(0, 1fr);
+        gap: clamp(24px, 3.5vh, 42px) clamp(26px, 3vw, 54px);
+    }
+
+    #master-workspaces .master-card { padding: clamp(20px, 2vw, 30px); }
+    #master-workspaces .master-card small { padding-inline-end: 28px; }
+    #master-workspaces .master-footer { margin-top: 28px; }
+}
+</style>
+<style>
+@media (min-width: 900px) and (min-height: 600px) {
+    #master-welcome > .master-eyebrow { font-size: 13px; margin-bottom: 20px; }
+
+    #master-welcome .master-core {
+        width: clamp(130px, 8.5vw, 150px);
+        height: auto;
+        aspect-ratio: 8 / 9;
+    }
+
+    #master-welcome .master-core strong { font-size: 38px; }
+
+    #master-welcome h1 {
+        font-size: clamp(36px, 4vw, 49px);
+        margin: 28px 0 14px;
+    }
+
+    #master-welcome .master-copy {
+        max-width: 640px;
+        font-size: 17px;
+        margin-bottom: 24px;
+    }
+
+    #master-welcome .master-primary { padding: 14px 24px; font-size: 16px; }
+    #master-welcome .master-step { font-size: 12px; margin-top: 20px; }
+}
+</style>
 </head>
 <body class="master-page">
   @php
