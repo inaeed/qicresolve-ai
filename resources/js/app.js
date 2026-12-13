@@ -1,49 +1,50 @@
 import './qic/workspace.js';
-function initQicSidebar() {
-    const sidebar = document.getElementById('qic-sidebar');
-    const menuButton = document.querySelector('[data-menu]');
 
+const sidebarButtonSelector = '[data-menu][aria-controls="qic-sidebar"]';
+const mobileViewport = window.matchMedia('(max-width: 760px)');
+
+function setMobileSidebar(open, restoreFocus = true) {
+    const sidebar = document.getElementById('qic-sidebar');
+    const menuButton = document.querySelector(sidebarButtonSelector);
     if (!sidebar || !menuButton) return;
 
-    // Hindari pemasangan event berulang.
-    if (menuButton.dataset.sidebarReady === 'true') return;
-    menuButton.dataset.sidebarReady = 'true';
+    sidebar.classList.toggle('is-open', open);
+    menuButton.setAttribute('aria-expanded', String(open));
 
-    const mobileScreen = window.matchMedia('(max-width: 760px)');
+    if (open) {
+        sidebar.querySelector('[data-qic-sidebar-close]')?.focus();
+    } else if (restoreFocus) {
+        menuButton.focus();
+    }
+}
 
-    function setOpen(open) {
-        sidebar.classList.toggle('is-open', open);
-        menuButton.setAttribute('aria-expanded', String(open));
-        menuButton.textContent = open ? 'Tutup menu' : 'Menu';
+document.addEventListener('click', (event) => {
+    if (!(event.target instanceof Element)) return;
+
+    const sidebar = document.getElementById('qic-sidebar');
+    if (!sidebar) return;
+
+    const expandButton = event.target.closest('[data-qic-sidebar-expand]');
+    if (expandButton) {
+        const expanded = sidebar.classList.toggle('is-expanded');
+        const label = expanded ? 'Ringkas menu' : 'Tampilkan label menu';
+        expandButton.setAttribute('aria-expanded', String(expanded));
+        expandButton.setAttribute('aria-label', label);
+        expandButton.title = label;
+        return;
     }
 
-    // Mulai dengan sidebar mobile tertutup.
-    setOpen(false);
+    if (event.target.closest(sidebarButtonSelector)) {
+        setMobileSidebar(!sidebar.classList.contains('is-open'));
+    } else if (event.target.closest('[data-qic-sidebar-close]')) {
+        setMobileSidebar(false);
+    }
+});
 
-    menuButton.addEventListener('click', () => {
-        setOpen(!sidebar.classList.contains('is-open'));
-    });
+document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && document.querySelector('#qic-sidebar.is-open')) {
+        setMobileSidebar(false);
+    }
+});
 
-    // Tutup dengan tombol Escape dan kembalikan fokus.
-    document.addEventListener('keydown', (event) => {
-        if (
-            event.key === 'Escape' &&
-            mobileScreen.matches &&
-            sidebar.classList.contains('is-open')
-        ) {
-            setOpen(false);
-            menuButton.focus();
-        }
-    });
-
-    // Reset status saat ukuran layar melewati breakpoint.
-    mobileScreen.addEventListener('change', () => {
-        setOpen(false);
-    });
-}
-
-if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initQicSidebar);
-} else {
-    initQicSidebar();
-}
+mobileViewport.addEventListener('change', () => setMobileSidebar(false, false));
